@@ -534,22 +534,36 @@
   /* ---------- tiny chime (WebAudio, no files) ---------- */
   var ctx=null, musicOn=false, loopId=null;
   function AC(){ if(!ctx){ var C=window.AudioContext||window.webkitAudioContext; if(C) ctx=new C(); } return ctx; }
-  function tone(f,t,dur,vol){
+  function tone(f,t,dur,vol,type){
     var a=AC(); if(!a) return;
     var o=a.createOscillator(), g=a.createGain();
-    o.type='sine'; o.frequency.value=f;
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.02);
+    o.type=type||'triangle'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.015);
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+0.05);
   }
+  /* music-box voice: fundamental + a quiet octave for sparkle */
+  function note(f,t,dur,vol){ tone(f,t,dur,vol); tone(f*2,t,dur*0.6,vol*0.22,'sine'); }
   function beep(){ var a=AC(); if(!a) return; var t=a.currentTime;
-    [1046.5,1318.5,1568].forEach(function(f,i){ tone(f,t+i*0.07,0.5,0.07); }); }
-  var MEL=[[659.3,.5],[659.3,.5],[659.3,1],[659.3,.5],[659.3,.5],[659.3,1],
-           [659.3,.5],[784,.5],[523.3,.5],[587.3,.5],[659.3,1.4]];
+    [1046.5,1318.5,1568].forEach(function(f,i){ tone(f,t+i*0.07,0.5,0.07,'sine'); }); }
+  /* "We Wish You a Merry Christmas" - traditional English carol (public domain), key of F */
+  var C4=261.63,D4=293.66,E4=329.63,F4=349.23,G4=392.00,A4=440.00,Bb4=466.16;
+  var MEL=[
+    [C4,1],
+    [F4,1],[F4,.5],[G4,.5],[F4,.5],[E4,.5],
+    [D4,1],[D4,1],[D4,1],
+    [G4,1],[G4,.5],[A4,.5],[G4,.5],[F4,.5],
+    [E4,1],[E4,1],[C4,1],
+    [A4,1],[A4,.5],[Bb4,.5],[A4,.5],[G4,.5],
+    [F4,1],[D4,1],[C4,.5],[C4,.5],
+    [D4,1],[G4,1],[E4,1],
+    [F4,2]
+  ];
+  var BEAT=0.40;
   function playMelody(){
-    var a=AC(); if(!a) return 0; var t=a.currentTime+0.1, total=0;
-    MEL.forEach(function(n){ tone(n[0],t+total*0.42,n[1]*0.4,0.05); total+=n[1]; });
-    return total*0.42+1.2;
+    var a=AC(); if(!a) return 0; var t=a.currentTime+0.12, total=0;
+    MEL.forEach(function(n){ note(n[0],t+total*BEAT,n[1]*BEAT*0.92,0.055); total+=n[1]; });
+    return total*BEAT+1.6;
   }
   document.getElementById('sound').addEventListener('click',function(){
     var a=AC(); if(!a){ this.textContent='🔇 Không hỗ trợ'; return; }
